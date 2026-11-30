@@ -3,30 +3,21 @@
 namespace App\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
-/**
- * UUID primary keys that a client (the phone) may choose.
- *
- * A supplied id is stored unchanged. When no id is supplied, a new UUID is
- * generated. An id that is not a canonical UUID (8-4-4-4-12 hex) is rejected
- * before it reaches the database, on every driver.
- */
-trait HasClientUuids
+trait HasClientUuid
 {
     use HasUuids;
 
-    protected static function bootHasClientUuids(): void
+    public static function bootHasClientUuid(): void
     {
-        static::saving(function ($model): void {
-            $key = $model->getKey();
+        static::creating(function (Model $model): void {
+            $id = $model->getKey();
 
-            if ($key !== null && ! Str::isUuid($key)) {
-                throw new InvalidArgumentException(sprintf(
-                    'The %s primary key must be a canonical UUID.',
-                    class_basename($model),
-                ));
+            if ($id !== null && ! Str::isUuid((string) $id)) {
+                throw new InvalidArgumentException('The primary key must be a canonical UUID.');
             }
         });
     }

@@ -1,32 +1,27 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Tests\TestCase;
 
-class UserUuidTest extends TestCase
-{
-    use RefreshDatabase;
+it('keeps a supplied uuid on users', function () {
+    $id = (string) Str::uuid();
 
-    public function test_a_supplied_uuid_is_stored_unchanged(): void
-    {
-        $supplied = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+    $user = User::factory()->create(['id' => $id]);
 
-        $user = User::factory()->create([
-            'id' => $supplied,
-        ]);
+    expect($user->id)->toBe($id);
+    $this->assertDatabaseHas('users', ['id' => $id]);
+});
 
-        $this->assertSame($supplied, $user->id);
-        $this->assertSame($supplied, $user->fresh()->id);
-    }
+it('generates a uuid when none is supplied', function () {
+    $user = User::factory()->create();
 
-    public function test_a_user_without_an_id_receives_a_uuid(): void
-    {
-        $user = User::factory()->create();
+    expect(Str::isUuid($user->id))->toBeTrue();
+});
 
-        $this->assertTrue(Str::isUuid($user->id));
-    }
-}
+it('rejects a non-uuid primary key', function () {
+    User::factory()->create(['id' => 'not-a-uuid']);
+})->throws(InvalidArgumentException::class);
+
+it('has no registration route', function () {
+    $this->get('/register')->assertNotFound();
+});
